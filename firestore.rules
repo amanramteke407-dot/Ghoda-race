@@ -1,0 +1,288 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core primitive helpers
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isOwner(userId) {
+      return isVerified() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isVerified() && (
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+        request.auth.token.email == 'amanramteke407@gmail.com'
+      );
+    }
+
+    function isNonEmptyString(val, maxLen) {
+      return val is string && val.size() >= 1 && val.size() <= maxLen;
+    }
+
+    function isOptionalString(val, maxLen) {
+      return val is string && val.size() <= maxLen;
+    }
+
+    function isValidCoord(lat, lng) {
+      return lat is number && lng is number && lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180;
+    }
+
+    // Entity validation blueprints
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'displayName', 'email', 'role', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['uid', 'displayName', 'email', 'role', 'assignedDistrict', 'assignedPanchayat', 'createdAt', 'updatedAt']) &&
+        data.uid == userId &&
+        isValidId(data.uid) &&
+        isNonEmptyString(data.displayName, 100) &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 150 &&
+        data.role in ['panchayat_operator', 'responder'] &&
+        (!('assignedDistrict' in data) || isOptionalString(data.assignedDistrict, 80)) &&
+        (!('assignedPanchayat' in data) || isOptionalString(data.assignedPanchayat, 120)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidHousehold(data) {
+      return data.keys().hasAll([
+          'houseCode', 'name', 'headOfHousehold', 'wardNumber', 'paraName',
+          'galiName', 'villageName', 'gramPanchayat', 'block', 'district',
+          'lat', 'lng', 'accessibility', 'priorityFlag', 'visibility',
+          'createdBy', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'houseCode', 'name', 'nameHi', 'headOfHousehold', 'wardNumber', 'paraName',
+          'galiName', 'villageName', 'gramPanchayat', 'block', 'district',
+          'lat', 'lng', 'accessibility', 'priorityFlag', 'landmark', 'visibility',
+          'createdBy', 'createdAt', 'updatedAt'
+        ]) &&
+        isNonEmptyString(data.houseCode, 32) &&
+        isNonEmptyString(data.name, 120) &&
+        (!('nameHi' in data) || isOptionalString(data.nameHi, 120)) &&
+        isNonEmptyString(data.headOfHousehold, 100) &&
+        isNonEmptyString(data.wardNumber, 20) &&
+        isNonEmptyString(data.paraName, 80) &&
+        isNonEmptyString(data.galiName, 100) &&
+        isNonEmptyString(data.villageName, 100) &&
+        isNonEmptyString(data.gramPanchayat, 100) &&
+        isNonEmptyString(data.block, 80) &&
+        isNonEmptyString(data.district, 80) &&
+        isValidCoord(data.lat, data.lng) &&
+        data.accessibility in ['all_weather', 'two_wheeler', 'footpath'] &&
+        data.priorityFlag in ['none', 'pregnant_mother', 'elderly', 'critical_care'] &&
+        (!('landmark' in data) || isOptionalString(data.landmark, 160)) &&
+        data.visibility == 'panchayat_shared' &&
+        isValidId(data.createdBy) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidRoad(data) {
+      return data.keys().hasAll([
+          'title', 'villageName', 'gramPanchayat', 'district', 'surfaceType',
+          'widthClass', 'condition', 'lengthMeters', 'path', 'visibility',
+          'createdBy', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'title', 'titleHi', 'villageName', 'gramPanchayat', 'district', 'surfaceType',
+          'widthClass', 'condition', 'lengthMeters', 'path', 'visibility',
+          'createdBy', 'createdAt', 'updatedAt'
+        ]) &&
+        isNonEmptyString(data.title, 120) &&
+        (!('titleHi' in data) || isOptionalString(data.titleHi, 120)) &&
+        isNonEmptyString(data.villageName, 100) &&
+        isNonEmptyString(data.gramPanchayat, 100) &&
+        isNonEmptyString(data.district, 80) &&
+        data.surfaceType in ['cc_road', 'bitumen_pmgsy', 'murrum', 'kaccha'] &&
+        data.widthClass in ['ambulance_passable', 'narrow_gali', 'footpath'] &&
+        data.condition in ['open', 'waterlogged', 'blocked'] &&
+        data.lengthMeters is number && data.lengthMeters >= 1 && data.lengthMeters <= 500000 &&
+        data.path is list && data.path.size() >= 2 && data.path.size() <= 100 &&
+        data.path[0] is map && data.path[0].keys().hasAll(['lat', 'lng']) && data.path[0].keys().hasOnly(['lat', 'lng']) &&
+        isValidCoord(data.path[0].lat, data.path[0].lng) &&
+        data.visibility == 'panchayat_shared' &&
+        isValidId(data.createdBy) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidEmergencyAlert(data) {
+      return data.keys().hasAll([
+          'householdName', 'villageName', 'district', 'serviceType',
+          'lat', 'lng', 'status', 'visibility', 'createdBy', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'householdId', 'householdName', 'villageName', 'district', 'serviceType',
+          'lat', 'lng', 'notes', 'nearestFacilityName', 'etaMinutes',
+          'status', 'visibility', 'createdBy', 'createdAt', 'updatedAt'
+        ]) &&
+        (!('householdId' in data) || isOptionalString(data.householdId, 128)) &&
+        isNonEmptyString(data.householdName, 120) &&
+        isNonEmptyString(data.villageName, 100) &&
+        isNonEmptyString(data.district, 80) &&
+        data.serviceType in ['108_ambulance', '102_mahtari', '112_police_fire'] &&
+        isValidCoord(data.lat, data.lng) &&
+        (!('notes' in data) || isOptionalString(data.notes, 300)) &&
+        (!('nearestFacilityName' in data) || isOptionalString(data.nearestFacilityName, 160)) &&
+        (!('etaMinutes' in data) || (data.etaMinutes is number && data.etaMinutes >= 0 && data.etaMinutes <= 1440)) &&
+        data.status in ['active', 'dispatched', 'resolved'] &&
+        data.visibility == 'panchayat_shared' &&
+        isValidId(data.createdBy) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // Connection check document
+    match /test/connection {
+      allow get: if true;
+      allow list, write: if false;
+    }
+
+    // Admin registry (read-only by owner, managed out-of-band)
+    match /admins/{adminId} {
+      allow get: if isOwner(adminId);
+      allow list, write: if false;
+    }
+
+    // User Profiles (strict PII isolation)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(userId) &&
+        isOwner(userId) &&
+        isValidUserProfile(incoming(), userId) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(userId) &&
+        isValidUserProfile(incoming(), userId) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          isAdmin() ||
+          (
+            isOwner(userId) &&
+            incoming().role == existing().role &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'assignedDistrict', 'assignedPanchayat', 'updatedAt'])
+          )
+        );
+      allow delete: if isValidId(userId) && isAdmin();
+    }
+
+    // Shared Gram Panchayat Ghar & Gali Households
+    match /households/{householdId} {
+      allow get: if isValidId(householdId) && isVerified() && existing().visibility == 'panchayat_shared';
+      allow list: if isVerified() && resource.data.visibility == 'panchayat_shared';
+      allow create: if isValidId(householdId) &&
+        isVerified() &&
+        isValidHousehold(incoming()) &&
+        incoming().createdBy == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(householdId) &&
+        isVerified() &&
+        isValidHousehold(incoming()) &&
+        incoming().createdBy == existing().createdBy &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().visibility == existing().visibility &&
+        incoming().updatedAt == request.time &&
+        (
+          isAdmin() ||
+          (
+            existing().createdBy == request.auth.uid &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'houseCode', 'name', 'nameHi', 'headOfHousehold', 'wardNumber',
+              'paraName', 'galiName', 'villageName', 'gramPanchayat', 'block',
+              'district', 'lat', 'lng', 'accessibility', 'priorityFlag', 'landmark', 'updatedAt'
+            ])
+          ) ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['accessibility', 'priorityFlag', 'landmark', 'updatedAt'])
+        );
+      allow delete: if isValidId(householdId) && isVerified() && (existing().createdBy == request.auth.uid || isAdmin());
+    }
+
+    // Shared Gram Panchayat Sadak & Gali Roads
+    match /roads/{roadId} {
+      allow get: if isValidId(roadId) && isVerified() && existing().visibility == 'panchayat_shared';
+      allow list: if isVerified() && resource.data.visibility == 'panchayat_shared';
+      allow create: if isValidId(roadId) &&
+        isVerified() &&
+        isValidRoad(incoming()) &&
+        incoming().createdBy == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(roadId) &&
+        isVerified() &&
+        isValidRoad(incoming()) &&
+        incoming().createdBy == existing().createdBy &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().visibility == existing().visibility &&
+        incoming().updatedAt == request.time &&
+        (
+          isAdmin() ||
+          (
+            existing().createdBy == request.auth.uid &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'title', 'titleHi', 'villageName', 'gramPanchayat', 'district',
+              'surfaceType', 'widthClass', 'condition', 'lengthMeters', 'path', 'updatedAt'
+            ])
+          ) ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['condition', 'updatedAt'])
+        );
+      allow delete: if isValidId(roadId) && isVerified() && (existing().createdBy == request.auth.uid || isAdmin());
+    }
+
+    // Shared Emergency Routing & Dispatch Logs
+    match /emergencyAlerts/{alertId} {
+      allow get: if isValidId(alertId) && isVerified() && existing().visibility == 'panchayat_shared';
+      allow list: if isVerified() && resource.data.visibility == 'panchayat_shared';
+      allow create: if isValidId(alertId) &&
+        isVerified() &&
+        isValidEmergencyAlert(incoming()) &&
+        incoming().createdBy == request.auth.uid &&
+        incoming().status == 'active' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(alertId) &&
+        isVerified() &&
+        isValidEmergencyAlert(incoming()) &&
+        incoming().createdBy == existing().createdBy &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().visibility == existing().visibility &&
+        incoming().updatedAt == request.time &&
+        (
+          isAdmin() ||
+          (
+            existing().status != 'resolved' &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'status', 'nearestFacilityName', 'etaMinutes', 'notes', 'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isValidId(alertId) && isVerified() && (existing().createdBy == request.auth.uid || isAdmin());
+    }
+  }
+}

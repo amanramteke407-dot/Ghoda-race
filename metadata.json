@@ -1,0 +1,6 @@
+{
+  "name": "GramSetu CG — Rural Connectivity & Emergency Navigation",
+  "description": "Chhattisgarh Gram Panchayat road, gali, and ghar household mapping console with Google Maps rural navigation and emergency services routing.",
+  "requestFramePermissions": ["geolocation"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

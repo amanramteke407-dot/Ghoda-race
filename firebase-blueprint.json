@@ -1,0 +1,348 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated Gram Panchayat operator or rural responder profile.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 150
+        },
+        "role": {
+          "type": "string",
+          "enum": ["panchayat_operator", "responder"]
+        },
+        "assignedDistrict": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "assignedPanchayat": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "displayName", "email", "role", "createdAt", "updatedAt"]
+    },
+    "Household": {
+      "title": "Household",
+      "description": "Mapped rural household (Ghar) or lane landmark (Gali) within a Chhattisgarh Gram Panchayat.",
+      "type": "object",
+      "properties": {
+        "houseCode": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "nameHi": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "headOfHousehold": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "wardNumber": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 20
+        },
+        "paraName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "galiName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "villageName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "gramPanchayat": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "block": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "district": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "lat": {
+          "type": "number"
+        },
+        "lng": {
+          "type": "number"
+        },
+        "accessibility": {
+          "type": "string",
+          "enum": ["all_weather", "two_wheeler", "footpath"]
+        },
+        "priorityFlag": {
+          "type": "string",
+          "enum": ["none", "pregnant_mother", "elderly", "critical_care"]
+        },
+        "landmark": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["panchayat_shared"]
+        },
+        "createdBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "houseCode",
+        "name",
+        "headOfHousehold",
+        "wardNumber",
+        "paraName",
+        "galiName",
+        "villageName",
+        "gramPanchayat",
+        "block",
+        "district",
+        "lat",
+        "lng",
+        "accessibility",
+        "priorityFlag",
+        "visibility",
+        "createdBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "RoadSegment": {
+      "title": "RoadSegment",
+      "description": "Mapped rural road (Sadak) or narrow lane (Gali) polyline segment with surface and ambulance passability.",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "titleHi": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "villageName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "gramPanchayat": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "district": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "surfaceType": {
+          "type": "string",
+          "enum": ["cc_road", "bitumen_pmgsy", "murrum", "kaccha"]
+        },
+        "widthClass": {
+          "type": "string",
+          "enum": ["ambulance_passable", "narrow_gali", "footpath"]
+        },
+        "condition": {
+          "type": "string",
+          "enum": ["open", "waterlogged", "blocked"]
+        },
+        "lengthMeters": {
+          "type": "number"
+        },
+        "path": {
+          "type": "array",
+          "description": "Ordered GPS coordinates forming the road or gali polyline (2 to 100 points)."
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["panchayat_shared"]
+        },
+        "createdBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "title",
+        "villageName",
+        "gramPanchayat",
+        "district",
+        "surfaceType",
+        "widthClass",
+        "condition",
+        "lengthMeters",
+        "path",
+        "visibility",
+        "createdBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "EmergencyAlert": {
+      "title": "EmergencyAlert",
+      "description": "Rural emergency routing log for 108 Sanjeevani, 102 Mahtari Express, or Dial 112 response.",
+      "type": "object",
+      "properties": {
+        "householdId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "householdName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "villageName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "district": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "serviceType": {
+          "type": "string",
+          "enum": ["108_ambulance", "102_mahtari", "112_police_fire"]
+        },
+        "lat": {
+          "type": "number"
+        },
+        "lng": {
+          "type": "number"
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "nearestFacilityName": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "etaMinutes": {
+          "type": "number"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "dispatched", "resolved"]
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["panchayat_shared"]
+        },
+        "createdBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "householdName",
+        "villageName",
+        "district",
+        "serviceType",
+        "lat",
+        "lng",
+        "status",
+        "visibility",
+        "createdBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user profile documents containing operator email and assigned Gram Panchayat."
+    },
+    "/households/{householdId}": {
+      "schema": { "$ref": "#/entities/Household" },
+      "description": "Shared Gram Panchayat mapped Ghar & Gali household pins."
+    },
+    "/roads/{roadId}": {
+      "schema": { "$ref": "#/entities/RoadSegment" },
+      "description": "Shared Gram Panchayat mapped Sadak & Gali road connectivity segments."
+    },
+    "/emergencyAlerts/{alertId}": {
+      "schema": { "$ref": "#/entities/EmergencyAlert" },
+      "description": "Shared rural emergency routing and dispatch logs."
+    }
+  }
+}
